@@ -217,12 +217,24 @@ fn invalid_coordinates_and_unsupported_attributes_are_rejected() {
     }
     let mut doc = line_document();
     if let Entity::Line(line) = &mut doc.entities[0] {
-        line.base.flag = 0x20;
+        line.base.group = 1;
     }
     assert!(to_jww_bytes(&doc)
         .unwrap_err()
         .to_string()
         .starts_with("entities[0].base:"));
+}
+
+/// Attribute flags are kept as Jw_cad writes them, the bits nobody named included.
+#[test]
+fn attribute_flags_roundtrip() {
+    let mut doc = line_document();
+    if let Entity::Line(line) = &mut doc.entities[0] {
+        line.base.flag = 0x2022;
+    }
+    let bytes = to_jww_bytes(&doc).unwrap();
+    let parsed = ezjww_core::parse_document_with_diagnostics(&bytes).unwrap();
+    assert_eq!(parsed.document.entities, doc.entities);
 }
 
 #[test]

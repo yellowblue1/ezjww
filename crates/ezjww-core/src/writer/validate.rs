@@ -1,7 +1,6 @@
 use super::{JwwWriteDocument, JwwWriteError};
 use crate::model::{
-    metadata_setting_from_text, parse_image_reference, BlockDef, EmbeddedImage, Entity, EntityBase,
-    IMAGE_TEXT_PREFIX,
+    parse_image_reference, BlockDef, EmbeddedImage, Entity, EntityBase, IMAGE_TEXT_PREFIX,
 };
 use std::f64::consts::TAU;
 
@@ -181,11 +180,6 @@ pub(super) fn entity(entity: &Entity, path: &str, _options: &super::JwwWriteOpti
         }
         Entity::Arc(arc) => {
             base(&arc.base, path, false, false)?;
-            valid(
-                "base.flag",
-                arc.base.flag == 0,
-                "arc attributes are unsupported",
-            )?;
             for (field, value) in [
                 ("center_x", arc.center_x),
                 ("center_y", arc.center_y),
@@ -320,11 +314,6 @@ pub(super) fn entity(entity: &Entity, path: &str, _options: &super::JwwWriteOpti
                     "embedded control text is not supported",
                 )?;
             }
-            valid(
-                "content",
-                metadata_setting_from_text(text).is_none(),
-                "native internal setting text is not supported",
-            )?;
         }
         Entity::Solid(s) => {
             solid_base(&s.base, s.color, path)?;
@@ -483,18 +472,9 @@ fn crosses(a: (f64, f64), b: (f64, f64), c: (f64, f64), d: (f64, f64)) -> bool {
 
 fn base(base: &EntityBase, path: &str, point: bool, text: bool) -> Result {
     let path = format!("{path}.base");
-    require(
-        base.group == 0
-            && if text {
-                matches!(base.flag, 0 | 0x10 | 0x4000 | 0x4010)
-            } else if point {
-                matches!(base.flag, 0 | 0x40)
-            } else {
-                matches!(base.flag, 0 | 0x2000)
-            },
-        &path,
-        "only named dimension attribute flags are supported; curve groups are unsupported",
-    )?;
+    // Attribute flags are written as given, as Jw_cad writes them; only curve groups need the
+    // records they join, which the writer does not check.
+    require(base.group == 0, &path, "curve groups are unsupported")?;
     require(base.layer < 16, &format!("{path}.layer"), "expected 0..=15")?;
     require(
         base.layer_group < 16,
@@ -506,11 +486,17 @@ fn base(base: &EntityBase, path: &str, point: bool, text: bool) -> Result {
         &format!("{path}.pen_color"),
         "expected pen color 1..=9 or 100..=356 (SXF); 10 is reserved for solid RGB",
     )?;
-    if text || point {
+    if text {
+        require(
+            matches!(base.pen_style, 1..=9),
+            &format!("{path}.pen_style"),
+            "expected a text anchor 1..=9",
+        )?;
+    } else if point {
         require(
             base.pen_style == 1,
             &format!("{path}.pen_style"),
-            "only the default text anchor or ordinary point style (1) is supported",
+            "only the ordinary point style (1) is supported",
         )?;
     } else {
         require(
@@ -521,7 +507,7 @@ fn base(base: &EntityBase, path: &str, point: bool, text: bool) -> Result {
     }
     if text {
         require(
-            (base.pen_width == 0 || (base.flag & 0x4010 != 0 && base.pen_width & !0x3ffa == 0))
+            (base.pen_width == 0 || base.flag & 0x4010 != 0)
                 && base.pen_width & 0x300 != 0x300
                 && base.pen_width & 0xc00 != 0xc00,
             &format!("{path}.pen_width"),

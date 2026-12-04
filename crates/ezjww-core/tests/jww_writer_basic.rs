@@ -205,7 +205,7 @@ fn text_validation_distinguishes_dimension_flags_from_line_widths() {
             "end_x" => text.end_x = f64::INFINITY,
             "text_type" => text.text_type = 10011,
             "base.pen_width" => text.base.pen_width = 25,
-            "base.pen_style" => text.base.pen_style = 2,
+            "base.pen_style" => text.base.pen_style = 10,
             "font_name" => text.font_name.clear(),
             "content" => text.content = "^@BMimage.bmp".into(),
             _ => unreachable!(),
@@ -217,13 +217,29 @@ fn text_validation_distinguishes_dimension_flags_from_line_widths() {
         doc.add_text(Coord2D::new(0.0, 0.0), Coord2D::new(1.0, 0.0), content);
         invalid(&doc, "entities[0].content");
     }
+}
+
+/// The text records Jw_cad itself saves: any of its anchors, its own settings at the sentinel
+/// position and every dimension value setting it stores (0x0001 included).
+#[test]
+fn native_text_records_roundtrip() {
     let mut doc = JwwWriteDocument::default();
-    doc.add_text(
+    for anchor in 1..=9 {
+        let x = f64::from(anchor) * 10.0;
+        doc.add_text(Coord2D::new(x, 0.0), Coord2D::new(x + 4.0, 0.0), "ABC")
+            .base
+            .pen_style = anchor;
+    }
+    let setting = doc.add_text(
         Coord2D::new(0.0, -1000.0),
         Coord2D::new(0.0, -1000.0),
-        "Printer_Orientation=1",
+        "Printer_Orientation = 2",
     );
-    invalid(&doc, "entities[0].content");
+    setting.base.pen_style = 9;
+    let value = doc.add_text(Coord2D::new(0.0, 20.0), Coord2D::new(6.0, 20.0), "600");
+    value.base.flag = 0x4010;
+    value.base.pen_width = 0x3043;
+    roundtrip(&doc);
 }
 
 #[test]

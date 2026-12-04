@@ -246,10 +246,11 @@ also returns a mutable entity reference.
 | Entity `base.pen_color` | 1..9 or 100..356; SOLID/CIRCLE_SOLID use 10 for inline COLORREF |
 | Line/arc `base.pen_style` | 1..9, 16..19, 30..62 |
 | Line/arc/point `base.pen_width` | Native width code 0..500; 0 uses pen defaults |
-| Point/text `base.pen_style` | 1 (ordinary point / default text anchor) |
-| Text `base.pen_width` | 0 or the validated dimension flag combinations |
+| Point `base.pen_style` | 1 (ordinary point) |
+| Text `base.pen_style` | The anchor, 1..9 (Jw_cad's nine reference points) |
+| Text `base.pen_width` | 0, or the dimension value settings of a text with a dimension flag |
 | Entity `base.group` | 0; curve groups are unsupported |
-| Entity `base.flag` | 0 or supported dimension flags; see extension guide |
+| Entity `base.flag` | Any except on SOLID/CIRCLE_SOLID, which take 0; written as given (dimension flags: see extension guide) |
 | `palette`, `line_types`, `text_presets`, `pens` | Optional reader-shaped tables; defaults supplied by `new_jww_document()`. `pens` is the line width of each pen color; see the extension guide |
 
 Only the current group may have state 3, and each group must have exactly one
@@ -295,7 +296,7 @@ table from a locally installed, hash-checked executable without redistributing i
   free-size text type 0 and `ＭＳ ゴシック`. Types 0..10 accept style offsets
   10000/20000/30000. The serialization reference's code calls 10000 italic and
   20000 bold (its prose reverses these labels); the raw value is retained.
-  Alternative anchors remain unsupported.
+  The anchor (`base.pen_style`) is kept as given; the stored start point stays the baseline start.
 - Supply baseline endpoints explicitly or use the Python estimate. There is no font measurement.
   Jw_cad recalculates the endpoint and may choose a matching text preset on save.
 - Strings use MFC UTF-16LE, including supplementary characters. The Rust codec
@@ -303,7 +304,9 @@ table from a locally installed, hash-checked executable without redistributing i
   65,534 UTF-16 units). Native application retention is tested separately below.
 - Text is single-line: controls including NUL, tabs and newlines are rejected.
   Empty fonts, `^@` control prefixes other than image placements (`^@BM`, see
-  [Images](#images)) and recognized native internal-setting text are rejected. NUL is also rejected in memo and layer/group names.
+  [Images](#images)) are rejected. Jw_cad's internal setting text (at the sentinel
+  position, such as `Printer_Orientation = 2`) is written as given, so a drawing read
+  from Jw_cad keeps its settings. NUL is also rejected in memo and layer/group names.
 
 Errors identify fields, for example `entities[0].radius` or
 `options.layer_groups[2].scale`. Non-finite numbers and unsupported entity types
