@@ -250,7 +250,7 @@ also returns a mutable entity reference.
 | Text `base.pen_style` | The anchor, 1..9 (Jw_cad's nine reference points) |
 | Text `base.pen_width` | 0, or the dimension value settings of a text with a dimension flag |
 | Entity `base.group` | 0; curve groups are unsupported |
-| Entity `base.flag` | Any except on a solid, which takes 0; written as given (dimension flags: see extension guide) |
+| Entity `base.flag` | Any except on SOLID/CIRCLE_SOLID, which take 0; written as given (dimension flags: see extension guide) |
 | `palette`, `line_types`, `text_presets`, `pens` | Optional reader-shaped tables; defaults supplied by `new_jww_document()`. `pens` is the line width of each pen color; see the extension guide |
 
 Only the current group may have state 3, and each group must have exactly one
