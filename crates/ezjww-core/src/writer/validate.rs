@@ -1,7 +1,6 @@
 use super::{JwwWriteDocument, JwwWriteError};
 use crate::model::{
-    metadata_setting_from_text, parse_image_reference, BlockDef, EmbeddedImage, Entity, EntityBase,
-    IMAGE_TEXT_PREFIX,
+    parse_image_reference, BlockDef, EmbeddedImage, Entity, EntityBase, IMAGE_TEXT_PREFIX,
 };
 use std::f64::consts::TAU;
 
@@ -320,11 +319,6 @@ pub(super) fn entity(entity: &Entity, path: &str, _options: &super::JwwWriteOpti
                     "embedded control text is not supported",
                 )?;
             }
-            valid(
-                "content",
-                metadata_setting_from_text(text).is_none(),
-                "native internal setting text is not supported",
-            )?;
         }
         Entity::Solid(s) => {
             solid_base(&s.base, s.color, path)?;
@@ -506,11 +500,18 @@ fn base(base: &EntityBase, path: &str, point: bool, text: bool) -> Result {
         &format!("{path}.pen_color"),
         "expected pen color 1..=9 or 100..=356 (SXF); 10 is reserved for solid RGB",
     )?;
-    if text || point {
+    if text {
+        // A text's pen style is its anchor: Jw_cad's nine reference points.
+        require(
+            matches!(base.pen_style, 1..=9),
+            &format!("{path}.pen_style"),
+            "expected a text anchor 1..=9",
+        )?;
+    } else if point {
         require(
             base.pen_style == 1,
             &format!("{path}.pen_style"),
-            "only the default text anchor or ordinary point style (1) is supported",
+            "only the ordinary point style (1) is supported",
         )?;
     } else {
         require(
@@ -521,7 +522,7 @@ fn base(base: &EntityBase, path: &str, point: bool, text: bool) -> Result {
     }
     if text {
         require(
-            (base.pen_width == 0 || (base.flag & 0x4010 != 0 && base.pen_width & !0x3ffa == 0))
+            (base.pen_width == 0 || base.flag & 0x4010 != 0)
                 && base.pen_width & 0x300 != 0x300
                 && base.pen_width & 0xc00 != 0xc00,
             &format!("{path}.pen_width"),

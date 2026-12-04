@@ -18,7 +18,7 @@ Validation runs before bytes are returned or a destination file is replaced.
 | R8 helpers | `select_layer`, `extend`, public `new_jww_document` / `to_jww_bytes`, explicit `to_write_document` / `toWriteDocument`, paper dimensions and Linux/Wine harness |
 
 Version 600 remains unsupported, as permitted by the low-priority request.
-Marker/temporary points, alternate text anchors and arbitrary curve flags
+Marker/temporary points and arbitrary curve flags
 remain outside the bounded writer; embedded images arrived in 0.6.0 (see
 [JWW_WRITE.md](JWW_WRITE.md#images)). The native application's editing, printing
 and Windows desktop behavior need separate qualification.
@@ -124,11 +124,11 @@ unused slots are zero-filled. SXF mode 1 requires all six slots. Raw input alway
 requires their full lengths. The helper sets LINE/outer flags `0x2000`, value TEXT
 `0x4010` and auxiliary POINT `0x0040`. The members take the helper's `jwwattribs`,
 except that the auxiliary points keep pen style 1, the only one points support,
-and the value TEXT takes `text_options["jwwattribs"]` over them (a text also
-supports pen style 1 only). Use `jwwattribs={"dimension": "line"}`,
+and the value TEXT takes `text_options["jwwattribs"]` over them (a text's pen
+style is its anchor, 1..9). Use `jwwattribs={"dimension": "line"}`,
 `"value_text"` or `"aux"` for individual elements; conflicting flags are errors.
-Supported text dimension-setting bits are `0x3ffa`, with mutually exclusive
-rounding/prefix-suffix choices validated. The caller supplies the displayed value;
+A text with a dimension flag keeps any dimension-setting bits Jw_cad stores, with
+mutually exclusive rounding/prefix-suffix choices validated. The caller supplies the displayed value;
 this API does not implement native dimension editing or automatic measurement.
 
 The reader now preserves each inline dimension member's `base`. The explicit
