@@ -180,11 +180,6 @@ pub(super) fn entity(entity: &Entity, path: &str, _options: &super::JwwWriteOpti
         }
         Entity::Arc(arc) => {
             base(&arc.base, path, false, false)?;
-            valid(
-                "base.flag",
-                arc.base.flag == 0,
-                "arc attributes are unsupported",
-            )?;
             for (field, value) in [
                 ("center_x", arc.center_x),
                 ("center_y", arc.center_y),
