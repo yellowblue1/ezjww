@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+- JWW writing: the records Jw_cad saves are written back as read. A text's
+  anchor (`base.pen_style` 1..9), Jw_cad's internal setting texts at the
+  sentinel position, any dimension value settings on a text with a dimension
+  flag, and any attribute flag bits are accepted; they were refused, so a
+  drawing read from Jw_cad could not be written again. Curve groups are still
+  refused.
 - JWW reading: retain block definition lists above 10,000 entries, including
   escaped DWORD counts, instead of silently returning no definitions (#17).
   Memory grows with definitions actually read rather than the announced count.

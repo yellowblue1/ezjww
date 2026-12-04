@@ -477,18 +477,9 @@ fn crosses(a: (f64, f64), b: (f64, f64), c: (f64, f64), d: (f64, f64)) -> bool {
 
 fn base(base: &EntityBase, path: &str, point: bool, text: bool) -> Result {
     let path = format!("{path}.base");
-    require(
-        base.group == 0
-            && if text {
-                matches!(base.flag, 0 | 0x10 | 0x4000 | 0x4010)
-            } else if point {
-                matches!(base.flag, 0 | 0x40)
-            } else {
-                matches!(base.flag, 0 | 0x2000)
-            },
-        &path,
-        "only named dimension attribute flags are supported; curve groups are unsupported",
-    )?;
+    // Attribute flags are written as given, as Jw_cad writes them; only curve groups need the
+    // records they join, which the writer does not check.
+    require(base.group == 0, &path, "curve groups are unsupported")?;
     require(base.layer < 16, &format!("{path}.layer"), "expected 0..=15")?;
     require(
         base.layer_group < 16,
@@ -501,7 +492,6 @@ fn base(base: &EntityBase, path: &str, point: bool, text: bool) -> Result {
         "expected pen color 1..=9 or 100..=356 (SXF); 10 is reserved for solid RGB",
     )?;
     if text {
-        // A text's pen style is its anchor: Jw_cad's nine reference points.
         require(
             matches!(base.pen_style, 1..=9),
             &format!("{path}.pen_style"),
